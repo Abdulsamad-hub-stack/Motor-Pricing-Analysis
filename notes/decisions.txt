@@ -8,3 +8,35 @@ This looked more like  ordinary one year policies with 1.0 mistakenly added onto
 
 Solution: Instead of deleting those 1,22 policies completely, I just capped the policies to 1.0 which eventually brought the number of those 
 policies that were above 1 back down to 1.  
+
+25th August: I insepcted the policies with 5 or more claims. The worst policy had 16 claims, but it was only on cover for 
+about 4 months. Several other high claim policies had the same pattern: same car tpye, same drvier age, same small region same short time on cover. 
+
+That's not really 16 separate unlucky incidents on one normal policy. It
+looks much more like the same vehicle (maybe a taxi, rental car, or similar)
+being re-registered as a "new" short policy again and again through the
+year, with a few claims each time.
+
+othing here is broken or wrong, so I haven't changed anything. Just making
+a note of it in case it matters later — if several rows are really the same
+underlying vehicle showing up more than once, that's worth remembering when
+building a model, since it could make one small pocket of the data look
+more important than it really is.
+
+2026-08-19: Severity capping decision. Investigated the tail before
+capping: max claim €4,075,401, next largest €1,403,057 (nearly 3x smaller)
+- one genuinely exceptional outlier. Top 1% of claims carry 38% of total
+value; more precisely, 41 claims (0.16% of claims) above €100,000 carry
+24.5% of total claim value.
+Decision: capped severity at €100,000 (standard actuarial approach -
+model the attritional layer below the threshold, treat large losses as a
+separate question). This is well above the 99th percentile (€16,451) so
+it only affects genuinely extreme claims, and well below the single most
+extreme outlier so it meaningfully protects the model.
+Effect: mean claim fell from €2,266 to €1,864 (-17.7%), max capped from
+€4.08m to €100,000, std dev fell ~7x (29,371 -> 3,994) - distribution is
+now far more suitable for a Gamma GLM fit.
+The 41 excluded large losses aren't discarded from the analysis - they're
+a separate finding: a small, high-value large-loss layer worth flagging
+in the underwriting note as something an insurer would price or reinsure
+separately, not ignore.

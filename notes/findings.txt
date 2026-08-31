@@ -1,0 +1,83 @@
+2026-08-19: Bonus-malus breakdown. Frequency rises monotonically from 0.051 (band 50, max discount) to 0.454 (band 125+) — an 8.8x gap between
+best and worst band, no reversals anywhere in between. Strongest single predictor found so far, which makes sense: unlike other rating factors,
+bonus-malus directly encodes each driver's own claims history rather than acting as a proxy for risk. Note: worst band is small (2,221 policies,
+990 policy-years) relative to the book (678k policies) — high risk but low volume, worth remembering when thinking about appetite later.
+
+2026-08-19: Driver age breakdown. Frequency highest at 18-20 (3.23x book
+average), falls sharply through the 20s, flattens near average across
+31-60, then eases slightly lower into the 60s-70s rather than rising again.
+Spread top-to-bottom is ~4x, notably smaller than bonus-malus's ~8.8x -
+age is a real predictor but a weaker one. 18-20 band is a small slice of
+the book (2,584 of 358k policy-years).
+
+2026-08-19: Vehicle power breakdown. Frequency nearly flat across the
+range - 0.964x at 4-5hp up to only 1.117x at 13+hp, a spread of ~16
+percentage points. Much weaker than bonus-malus (~550pp spread) or driver
+age (~240pp spread). Contrary to intuition that more powerful cars mean
+more claims. Candidate for dropping or de-weighting in a simplified model
+- likely partly correlated with, and dominated by, age and bonus-malus.
+
+2026-08-19: Vehicle age breakdown. Non-monotonic - frequency rises to a
+peak at 6-10 years (1.097x) then falls, with 16+ years the SAFEST band
+(0.745x), safer than brand new cars (0.959x). Contradicts the intuitive
+assumption that older cars are riskier. Likely explanation: vehicle age
+is proxying for usage pattern rather than vehicle condition - older cars
+may be second vehicles or low-mileage runabouts rather than daily drivers.
+Spread ~35pp, stronger than vehicle power but well below age or BM.
+
+2026-08-19: Area breakdown. Frequency rises steadily and monotonically
+from A (rural, 0.736x) to E (1.301x), with F (dense urban) essentially
+flat against E (1.291x) rather than continuing to climb. Only factor so
+far that matches intuition without a twist - denser areas genuinely mean
+more claims. Spread ~57pp.
+
+2026-08-19: First GLM fit (DrivAge_band + BonusMalus_band + Area + VehGas).
+Results confirm Stage 1 findings closely: BonusMalus 101+ = 5.51x baseline
+(vs ~6.16x found by hand for a narrower band), Area rises B->F consistent
+with hand calc, DrivAge 26-40 safest (0.836x), DrivAge 41-60 not
+statistically distinguishable from baseline (p=0.307) - matches it sitting
+near book average in Stage 1. 677,243 of 678,000 rows used - ~750 dropped,
+likely missing band values, to investigate.
+
+2026-08-19: DrivAge_band had 748 missing values - all age-18 drivers
+falling through the bottom edge of bins=[18,26,41,61,101], since pd.cut's
+default right-closed bins exclude the lower boundary. Checked actual
+DrivAge range (18-100) before guessing which edge was wrong - top edge
+was fine, only the bottom needed fixing. Fixed with bins=[17,26,41,61,101].
+This explains the 677,243 vs 678,000 gap in the first GLM.
+
+2026-08-19: Gamma severity GLM (VehPower + VehAge + Area + DrivAge).
+Striking contrast to frequency model: most factors NOT significant here.
+VehAge entirely non-significant (all p>0.2). Area mostly non-significant
+except F (p=0.013). VehPower mixed - 6-7 and 10-12 significant, 8-9 not.
+Only DrivAge is cleanly significant across all bands, with a coherent
+story: 41-60 cheapest severity (0.789x, p=0.0001), consistent with more
+experienced drivers having less costly accidents even when they occur.
+Interpretation: this matches real insurance behaviour - frequency is
+driven by predictable behaviour/exposure, severity by the near-random
+physics of whichever accident occurs. Good finding for write-up: "severity
+is much harder to explain with rating factors than frequency" - not a
+modelling flaw, a genuine feature of how motor risk works.
+
+2026-08-19: Combined frequency x severity into expected cost per policy,
+segmented into deciles. Clean monotonic progression D1 (0.51x book avg,
+E74.66) to D10 (2.39x, E349.67) - no reversals. Notable: exposure falls
+as cost rises (D1: 42,775 policy-years vs D10: 27,119) - the worst
+segment is both highest-cost per policy AND smallest by volume, same
+pattern seen with BonusMalus 125+ and DrivAge 18-20 in Stage 1. Jump from
+D9->D10 (1.43x->2.39x) is much steeper than earlier decile gaps - the
+worst segment is a genuine outlier, not just "a bit worse."
+Appetite view: D1-D3 (~204k policy-years) = core profitable book, write
+more. D8-D9 = load, don't decline. D10 = scrutinise hardest - smallest
+segment so declining or heavily loading it would barely affect volume but
+meaningfully improve overall book performance.
+
+2026-08-19: D10 (worst decile) profile vs book. Dominant drivers:
+BonusMalus 101+ is 11.4% of D10 vs 1.1% of book (10x over-represented);
+70-100 band is 88.6% of D10 vs 19.9% book. DrivAge 18-25 is 47.1% of D10
+vs 7.3% book (6x over-represented); 61+ nearly absent from D10 (3.4% vs
+14% book). Area D/E over-represented (74.5% combined vs 42.6% book) but
+weaker signal than BM/age. VehGas mildly skewed toward Diesel. Conclusion:
+D10 is a narrow, identifiable combination (poor BM history + young driver
++ urban area), not a broad category - supports targeted loading/scrutiny
+over blanket exclusion.
