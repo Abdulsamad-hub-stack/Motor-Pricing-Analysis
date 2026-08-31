@@ -1,0 +1,10 @@
+19th August: Out of 678,000 policies, 1,224 policies was found with the 'time on cover' 
+being over a year with one being as high as 2.01. This observation shouldn't be the case as the policies
+shouldn't exceed to over a year. 
+
+When actucally observing the numbers, if the policeswere really 2 year polices the majority number would sit
+closer to 2.0 rather than it all being spread all over the place(1.01, 1,48, 1,99), this made the two year policies less unlikelt to be the case. 
+This looked more like  ordinary one year policies with 1.0 mistakenly added onto it when the data was initally constructed which affecred a small batch of rows. 
+
+Solution: Instead of deleting those 1,22 policies completely, I just capped the policies to 1.0 which eventually brought the number of those 
+policies that were above 1 back down to 1.  
